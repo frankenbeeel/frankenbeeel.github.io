@@ -163,6 +163,17 @@
   .paste-zone img { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .paste-text { position: absolute; inset: 0 0 auto; margin: 0; padding: 22px 16px 0; text-align: center; font-weight: 600; color: var(--accent); pointer-events: none; }
   #ft-paste-close { margin-top: 8px; }
+  .label-like { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 6px; }
+  .q-colors { margin-top: 16px; }
+  #q-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .q-group { font-size: .78rem; color: var(--muted); width: 100%; margin-top: 2px; }
+  .tswatch { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); cursor: pointer; padding: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .tswatch[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tcustom { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); margin: 0; font-weight: 400; }
+  .tcustom input { width: 38px; height: 34px; padding: 0; border-radius: 8px; cursor: pointer; }
+  #q-edit, #q-canvas { display: block; max-width: 100%; max-height: 80vh; width: auto; height: auto; margin: 0 auto; }
+  #q-edit { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #q-corners[hidden], #q-photo-remove[hidden], #q-seed-field[hidden], #q-angle-field[hidden] { display: none; }
   footer ul { padding-left: 18px; }
 </style>
 </head>
@@ -174,6 +185,7 @@
       <ul class="menu">
         <li><a href="#kantband" data-view="kantband">Kantbandsräknare</a></li>
         <li><a href="#farg" data-view="farg">Färgtestare</a></li>
+        <li><a href="#quilt" data-view="quilt">Quiltmönster</a></li>
         <li><span class="soon" title="Fler verktyg är på väg">Fler verktyg kommer snart</span></li>
       </ul>
     </nav>
@@ -334,6 +346,118 @@
       <li>Ett tygs storlek ändras med reglaget när tyget är valt. Vid 100&nbsp;% är en tygbild en femtedel så bred som mönstret.</li>
       <li>Vill du byta mönster med Ctrl+V/⌘V när det redan finns ett, använd knappen <i>Klistra in mönster</i> i stället.</li>
       <li>Mönster, tyger och det du har fyllt i sparas i den här webbläsaren till nästa gång, men bara på den här enheten.</li>
+    </ul>
+  </footer>
+ </div>
+
+ <div class="view" id="view-quilt" hidden>
+  <h1>Quiltmönster</h1>
+  <p class="lead">Se hur olika quiltmönster blir på ditt täcke innan du syr ihop framsida, vadd och baksida. Lägg gärna in ett foto på täcket och prova olika trådfärger.</p>
+
+  <section>
+    <div class="head">
+      <h2>1. Täcket</h2>
+      <div class="seg" role="radiogroup" aria-label="Enhet">
+        <input type="radio" name="munit" id="munit-cm" value="cm"><label for="munit-cm">cm</label>
+        <input type="radio" name="munit" id="munit-in" value="in" checked><label for="munit-in">in</label>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="field">
+        <label for="q-w">Bredd</label>
+        <span class="box"><input id="q-w" type="number" inputmode="decimal" min="1" step="any" value="60"><span class="unit" data-g="m">in</span></span>
+      </div>
+      <div class="field">
+        <label for="q-l">Längd</label>
+        <span class="box"><input id="q-l" type="number" inputmode="decimal" min="1" step="any" value="80"><span class="unit" data-g="m">in</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Bild på täcket <span class="hint" style="display:inline">(valfritt)</span></h2>
+    <div class="ft-uploads">
+      <label class="btn" for="q-photo-file">Ladda upp bild</label>
+      <input type="file" id="q-photo-file" class="vh" accept="image/png,image/jpeg">
+      <button type="button" class="btn ghost" id="q-paste">Klistra in bild</button>
+      <button type="button" class="btn ghost" id="q-from-farg">Hämta från Färgtestaren</button>
+      <button type="button" class="btn ghost" id="q-photo-remove" hidden>Ta bort bilden</button>
+    </div>
+    <div id="q-paste-wrap" class="paste-wrap" hidden>
+      <div id="q-paste-zone" class="paste-zone" contenteditable="true" inputmode="none" role="textbox" aria-label="Klistra in bild här"></div>
+      <p class="paste-text">Håll fingret här och välj Klistra in för att lägga in bilden.</p>
+      <button type="button" class="btn small ghost" id="q-paste-close">Stäng</button>
+    </div>
+    <p id="q-photo-status" class="ft-status"></p>
+    <div id="q-corners" hidden>
+      <p class="muted" style="font-size:.9rem;margin:0 0 10px">Är bilden tagen snett? Dra de fyra punkterna till täckets hörn så rätas bilden upp. <b>1</b> är täckets övre vänstra hörn, sedan medurs.</p>
+      <div class="stage"><canvas id="q-edit"></canvas></div>
+      <div class="ft-tools">
+        <button type="button" class="btn small ghost" id="q-rotate">Vrid 90°</button>
+        <button type="button" class="btn small ghost" id="q-reset-corners">Återställ hörnen</button>
+      </div>
+    </div>
+    <canvas id="q-loupe" class="loupe" aria-hidden="true"></canvas>
+  </section>
+
+  <section>
+    <h2>3. Quiltmönster</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="q-pattern">Mönster</label>
+        <select id="q-pattern">
+          <option value="vertical">Raka linjer, lodrätt</option>
+          <option value="horizontal">Raka linjer, vågrätt</option>
+          <option value="diagonal">Diagonala linjer</option>
+          <option value="grid">Rutnät</option>
+          <option value="crosshatch">Diagonalt rutnät (crosshatch)</option>
+          <option value="waves">Vågor</option>
+          <option value="echo">Konturquiltning (echo)</option>
+          <option value="meander">Fri meander (stippling)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="q-spacing">Avstånd mellan sömmarna</label>
+        <span class="box"><input id="q-spacing" type="number" inputmode="decimal" min="0.1" step="any" value="2"><span class="unit" data-g="m">in</span></span>
+      </div>
+      <div class="field" id="q-angle-field">
+        <label for="q-angle">Vinkel <span class="hint" id="q-angle-val">0°</span></label>
+        <input type="range" id="q-angle" min="0" max="175" step="5" value="0">
+      </div>
+      <div class="field" id="q-seed-field" hidden>
+        <span class="label-like">Slingan</span>
+        <button type="button" class="btn small ghost" id="q-seed">Slumpa en ny slinga</button>
+      </div>
+    </div>
+
+    <div class="q-colors">
+      <span class="label-like">Trådfärg</span>
+      <div id="q-colors"></div>
+    </div>
+
+    <details>
+      <summary>Vadd</summary>
+      <div class="grid">
+        <div class="field">
+          <label for="q-batting">Största avstånd mellan sömmar <span class="hint">(står på vaddens förpackning, ofta 3–10″ / 8–25 cm)</span></label>
+          <span class="box"><input id="q-batting" type="number" inputmode="decimal" min="0" step="any" value="8"><span class="unit" data-g="m">in</span></span>
+        </div>
+      </div>
+    </details>
+
+    <div class="stage" style="margin-top:16px"><canvas id="q-canvas"></canvas></div>
+    <div id="q-result"></div>
+    <div class="ft-tools"><button type="button" class="btn small" id="q-download">Ladda ner bild</button></div>
+  </section>
+
+  <footer>
+    <p><b>Så räknas det</b></p>
+    <ul>
+      <li>Sömlängden är den sammanlagda längden på alla quiltsömmar. Tråden räknas som sömlängden plus 15 %, både för övertråd och undertråd.</li>
+      <li>Avståndet jämförs med vaddens största tillåtna avstånd mellan sömmar. För fri meander är avståndet ungefärligt.</li>
+      <li>Bilden rätas upp så att den får samma proportioner som täckets mått. Stämmer inte proportionerna, kontrollera bredd och längd eller tryck <i>Vrid 90°</i>.</li>
+      <li>På mobilen går det inte att scrolla med fingret på bilden med hörnpunkterna. Scrolla utanför bilden i stället.</li>
+      <li>Allt sparas i den här webbläsaren till nästa gång, men bara på den här enheten.</li>
     </ul>
   </footer>
  </div>
@@ -1316,6 +1440,12 @@
     save();
   });
 
+  // Shared with the Quiltmönster tab.
+  window.QH = {
+    loadImage, fileToDataURL, clipboardImages, snapshotPaste, urlCandidates, imagesFromSnap, blobFromImgElement,
+    getFargImage: () => (labels ? canvas.toDataURL('image/png') : null),
+  };
+
   // ---------- Start ----------
   (async function init() {
     try {
@@ -1329,6 +1459,597 @@
     } catch (e) { /* storage unavailable or broken: start empty */ }
     renderPalette();
     render();
+  })();
+})();
+
+// Quiltmönster: preview quilting stitch patterns on the quilt (optionally on a straightened photo).
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const QH = window.QH;
+  const FIXED = [['#1f1f1f', 'Svart'], ['#ffffff', 'Vit'], ['#c9c9c9', 'Ljusgrå'], ['#f3ead2', 'Ljust creme']];
+  const ANGLES = { vertical: 90, horizontal: 0, diagonal: 45, grid: 0, crosshatch: 45, waves: 0 };
+  const DEF_CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  let st = { unit: 'in', w: '60', l: '80', spacing: '2', batting: '8', pattern: 'meander', angle: 0, color: '#f3ead2', seed: 1, photo: null, corners: null };
+  let photo = null, photoPx = null, rectified = null, suggested = [];
+
+  const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : NaN; };
+  const fmt = (v, d = 1) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString('sv-SE', { maximumFractionDigits: d });
+  const qstatus = (m) => { $('q-photo-status').textContent = m || ''; };
+
+  // ---------- Storage ----------
+  const DB = 'quilthjalpen', STORE = 'kv', KEY = 'quiltmonster';
+  const idb = () => new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  async function dbGet() {
+    const db = await idb();
+    return new Promise((res, rej) => { const q = db.transaction(STORE).objectStore(STORE).get(KEY); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  }
+  async function dbSet(v) {
+    const db = await idb();
+    return new Promise((res, rej) => { const t = db.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, KEY); t.oncomplete = res; t.onerror = () => rej(t.error); });
+  }
+  let saveTimer = null;
+  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => dbSet(st).catch(() => {}), 200); };
+  window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); dbSet(st).catch(() => {}); } });
+
+  // ---------- Photo and straightening ----------
+  async function setPhoto(src, corners) {
+    photo = await QH.loadImage(src);
+    const c = document.createElement('canvas');
+    c.width = photo.naturalWidth; c.height = photo.naturalHeight;
+    c.getContext('2d').drawImage(photo, 0, 0);
+    photoPx = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    st.photo = src;
+    st.corners = corners || DEF_CORNERS.map((p) => p.slice());
+    $('q-corners').hidden = false;
+    $('q-photo-remove').hidden = false;
+    drawEditor();
+    rectify();
+  }
+  function removePhoto() {
+    photo = photoPx = rectified = null; suggested = [];
+    st.photo = null; st.corners = null;
+    $('q-corners').hidden = true;
+    $('q-photo-remove').hidden = true;
+    renderColors(); draw(); save();
+  }
+
+  // Projective map from the unit square to the quad p0 (top left), p1, p2, p3 (clockwise).
+  function squareToQuad(p) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p;
+    const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+    const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+    let g = 0, h = 0;
+    if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+      const den = dx1 * dy2 - dx2 * dy1;
+      g = (dx3 * dy2 - dx2 * dy3) / den;
+      h = (dx1 * dy3 - dx3 * dy1) / den;
+    }
+    return { a: x1 - x0 + g * x1, b: x3 - x0 + h * x3, c: x0, d: y1 - y0 + g * y1, e: y3 - y0 + h * y3, f: y0, g, h };
+  }
+
+  function rectify() {
+    rectified = null;
+    const W = num(st.w), L = num(st.l);
+    if (!photoPx || !(W > 0 && L > 0)) { renderColors(); draw(); return; }
+    const sw = photoPx.width, sh = photoPx.height, src = photoPx.data;
+    const M = 1400, k = M / Math.max(W, L);
+    const dw = Math.max(1, Math.round(W * k)), dh = Math.max(1, Math.round(L * k));
+    const T = squareToQuad(st.corners.map(([x, y]) => [x * (sw - 1), y * (sh - 1)]));
+    const out = new ImageData(dw, dh), o = out.data;
+    for (let y = 0; y < dh; y++) {
+      const v = (y + 0.5) / dh;
+      for (let x = 0; x < dw; x++) {
+        const u = (x + 0.5) / dw;
+        const w = T.g * u + T.h * v + 1;
+        let sx = (T.a * u + T.b * v + T.c) / w, sy = (T.d * u + T.e * v + T.f) / w;
+        sx = Math.max(0, Math.min(sw - 1.001, sx)); sy = Math.max(0, Math.min(sh - 1.001, sy));
+        const ix = sx | 0, iy = sy | 0, fx = sx - ix, fy = sy - iy;
+        const i00 = (iy * sw + ix) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+        const q = (y * dw + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          o[q + ch] = (src[i00 + ch] * (1 - fx) + src[i10 + ch] * fx) * (1 - fy) + (src[i01 + ch] * (1 - fx) + src[i11 + ch] * fx) * fy;
+        }
+        o[q + 3] = 255;
+      }
+    }
+    rectified = document.createElement('canvas');
+    rectified.width = dw; rectified.height = dh;
+    rectified.getContext('2d').putImageData(out, 0, 0);
+    suggested = dominantColors(out);
+    renderColors();
+    draw();
+  }
+
+  // A few clearly different, common colours in the quilt photo.
+  function dominantColors(img) {
+    const d = img.data, bins = new Map();
+    const step = Math.max(1, Math.floor(d.length / 4 / 20000));
+    for (let p = 0; p < d.length / 4; p += step) {
+      const q = p * 4, key = (d[q] >> 5) << 6 | (d[q + 1] >> 5) << 3 | (d[q + 2] >> 5);
+      const b = bins.get(key) || [0, 0, 0, 0];
+      b[0] += d[q]; b[1] += d[q + 1]; b[2] += d[q + 2]; b[3]++;
+      bins.set(key, b);
+    }
+    const all = Array.from(bins.values()).sort((a, b) => b[3] - a[3]).map((b) => [b[0] / b[3], b[1] / b[3], b[2] / b[3]]);
+    const fixed = FIXED.map(([h]) => hexRgb(h)), out = [];
+    const far = (c, list, lim) => list.every((o) => Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) > lim);
+    for (const c of all) {
+      if (out.length >= 6) break;
+      if (far(c, out, 48) && far(c, fixed, 30)) out.push(c);
+    }
+    return out.map(rgbHex);
+  }
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgbHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+
+  // ---------- Corner editor ----------
+  const ed = $('q-edit'), ectx = ed.getContext('2d');
+  let edScale = 1, PAD = 30;
+  function drawEditor() {
+    if (!photo) return;
+    const iw = photo.naturalWidth, ih = photo.naturalHeight;
+    edScale = Math.min(1000 / iw, 800 / ih, 1.5);
+    // Keep handles finger-sized however small the editor is shown.
+    const shown = ed.parentElement.clientWidth - 16;
+    const ds = Math.max(1, iw * edScale / Math.max(100, (shown > 0 ? shown : 700) - 44));
+    PAD = Math.round(22 * ds);
+    ed.width = Math.round(iw * edScale + 2 * PAD); ed.height = Math.round(ih * edScale + 2 * PAD);
+    ectx.fillStyle = '#ddd'; ectx.fillRect(0, 0, ed.width, ed.height);
+    ectx.drawImage(photo, PAD, PAD, iw * edScale, ih * edScale);
+    const pts = st.corners.map(([x, y]) => [PAD + x * iw * edScale, PAD + y * ih * edScale]);
+    ectx.beginPath();
+    ectx.rect(0, 0, ed.width, ed.height);
+    pts.forEach(([x, y], i) => (i ? ectx.lineTo(x, y) : ectx.moveTo(x, y)));
+    ectx.closePath();
+    ectx.fillStyle = 'rgba(0,0,0,.4)'; ectx.fill('evenodd');
+    ectx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ectx.lineTo(x, y) : ectx.moveTo(x, y)));
+    ectx.closePath();
+    const lw = Math.max(2, PAD / 12);
+    ectx.lineWidth = lw; ectx.strokeStyle = '#b5523b'; ectx.stroke();
+    const r = PAD * 0.6;
+    pts.forEach(([x, y], i) => {
+      ectx.beginPath(); ectx.arc(x, y, r, 0, Math.PI * 2);
+      ectx.fillStyle = 'rgba(255,255,255,.9)'; ectx.fill();
+      ectx.lineWidth = lw; ectx.strokeStyle = '#b5523b'; ectx.stroke();
+      ectx.fillStyle = '#b5523b'; ectx.font = `bold ${Math.round(r * 1.1)}px system-ui, sans-serif`;
+      ectx.textAlign = 'center'; ectx.textBaseline = 'middle';
+      ectx.fillText(String(i + 1), x, y + 1);
+    });
+  }
+  const toEd = (e) => {
+    const r = ed.getBoundingClientRect(), k = ed.width / r.width;
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k];
+  };
+  let drag = -1;
+  ed.addEventListener('pointerdown', (e) => {
+    if (!photo) return;
+    const [x, y, k] = toEd(e);
+    const iw = photo.naturalWidth, ih = photo.naturalHeight;
+    let best = -1, bd = 40 * k;
+    st.corners.forEach(([cx, cy], i) => {
+      const d = Math.hypot(PAD + cx * iw * edScale - x, PAD + cy * ih * edScale - y);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best < 0) return;
+    e.preventDefault();
+    drag = best;
+    ed.setPointerCapture(e.pointerId);
+    ed.style.cursor = 'grabbing';
+    moveCorner(e);
+  });
+  function moveCorner(e) {
+    const [x, y] = toEd(e);
+    const iw = photo.naturalWidth, ih = photo.naturalHeight;
+    const nx = Math.max(0, Math.min(1, (x - PAD) / (iw * edScale)));
+    const ny = Math.max(0, Math.min(1, (y - PAD) / (ih * edScale)));
+    st.corners[drag] = [nx, ny];
+    drawEditor();
+    loupeAt(e, nx * iw, ny * ih);
+  }
+  ed.addEventListener('pointermove', (e) => { if (drag >= 0) moveCorner(e); });
+  const endDrag = () => {
+    if (drag < 0) return;
+    drag = -1; ed.style.cursor = '';
+    $('q-loupe').style.display = 'none';
+    rectify(); save();
+  };
+  ed.addEventListener('pointerup', endDrag);
+  ed.addEventListener('pointercancel', endDrag);
+
+  // Magnified view of the photo around the corner being moved.
+  const lp = $('q-loupe'), lctx = lp.getContext('2d'), LS = 150;
+  function loupeAt(e, sx, sy) {
+    const dpr = window.devicePixelRatio || 1, n = Math.round(LS * dpr);
+    if (lp.width !== n) lp.width = lp.height = n;
+    const r = ed.getBoundingClientRect();
+    const span = LS / 3 / (r.width / ed.width) / edScale; // photo pixels across the loupe
+    lctx.fillStyle = '#ddd'; lctx.fillRect(0, 0, n, n);
+    lctx.drawImage(photo, sx - span / 2, sy - span / 2, span, span, 0, 0, n, n);
+    lctx.strokeStyle = '#b5523b'; lctx.lineWidth = 1.5 * dpr;
+    const m = n / 2, a = 18 * dpr;
+    lctx.beginPath(); lctx.moveTo(m - a, m); lctx.lineTo(m + a, m); lctx.moveTo(m, m - a); lctx.lineTo(m, m + a); lctx.stroke();
+    const touch = e.pointerType !== 'mouse';
+    let left = touch ? e.clientX - LS / 2 : e.clientX + 24;
+    let top = touch ? e.clientY - LS - 50 : e.clientY - LS - 24;
+    if (top < 8) top = e.clientY + 50;
+    left = Math.max(8, Math.min(window.innerWidth - LS - 8, left));
+    lp.style.left = left + 'px'; lp.style.top = top + 'px'; lp.style.display = 'block';
+  }
+
+  $('q-rotate').addEventListener('click', () => {
+    if (!st.corners) return;
+    st.corners = [st.corners[3], st.corners[0], st.corners[1], st.corners[2]];
+    drawEditor(); rectify(); save();
+  });
+  $('q-reset-corners').addEventListener('click', () => {
+    if (!photo) return;
+    st.corners = DEF_CORNERS.map((p) => p.slice());
+    drawEditor(); rectify(); save();
+  });
+
+  // ---------- Getting a photo in ----------
+  async function usePhotoBlob(blob) {
+    try {
+      qstatus('Läser in bilden…');
+      const src = await QH.fileToDataURL(blob, 1600, 'image/jpeg');
+      await setPhoto(src);
+      save();
+      qstatus('');
+    } catch (err) {
+      qstatus('Bilden gick inte att läsa. Använd en PNG- eller JPG-bild.');
+    }
+  }
+  $('q-photo-file').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) usePhotoBlob(f);
+  });
+  $('q-photo-remove').addEventListener('click', () => { removePhoto(); qstatus(''); });
+  $('q-from-farg').addEventListener('click', async () => {
+    const src = QH.getFargImage();
+    if (!src) { qstatus('Färgtestaren har inget mönster ännu.'); return; }
+    await setPhoto(src);
+    save();
+    qstatus('Bilden från Färgtestaren är inlagd.');
+  });
+
+  const qzone = $('q-paste-zone');
+  const failMsg = (snap, triedUrl) => {
+    const what = snap.types.length ? ' (urklipp innehöll: ' + snap.types.join(', ') + ')' : '';
+    qstatus(triedUrl
+      ? 'Bilden kunde inte hämtas från webbsidan, sidan tillåter det inte. Spara bilden i Bilder (eller ta en skärmdump), kopiera den därifrån och försök igen.' + what
+      : 'Det fanns ingen bild i urklipp. Kopiera en bild först.' + what);
+  };
+  $('q-paste').addEventListener('click', async () => {
+    let imgs = [];
+    try { imgs = await QH.clipboardImages(); } catch (err) { /* use the paste field */ }
+    if (imgs.length) { $('q-paste-wrap').hidden = true; usePhotoBlob(imgs[0]); return; }
+    $('q-paste-wrap').hidden = false;
+    qzone.focus();
+  });
+  $('q-paste-close').addEventListener('click', () => { $('q-paste-wrap').hidden = true; });
+  qzone.addEventListener('paste', async (e) => {
+    e.stopPropagation();
+    const snap = QH.snapshotPaste(e);
+    if (snap.files.length || QH.urlCandidates(snap).length) {
+      e.preventDefault();
+      qzone.innerHTML = '';
+      const imgs = await QH.imagesFromSnap(snap);
+      if (imgs.length) { $('q-paste-wrap').hidden = true; usePhotoBlob(imgs[0]); } else failMsg(snap, !snap.files.length);
+      return;
+    }
+    qzone.innerHTML = '';
+    setTimeout(async () => {
+      const img = qzone.querySelector('img');
+      qzone.innerHTML = '';
+      if (!img) { failMsg(snap, false); return; }
+      try {
+        const b = await QH.blobFromImgElement(img);
+        if (b) { $('q-paste-wrap').hidden = true; usePhotoBlob(b); return; }
+      } catch (err) { /* fall through */ }
+      failMsg(snap, true);
+    }, 150);
+  });
+  qzone.addEventListener('input', () => { if (!qzone.querySelector('img')) qzone.textContent = ''; });
+  qzone.addEventListener('drop', (e) => e.preventDefault());
+  document.addEventListener('paste', async (e) => {
+    if ($('view-quilt').hidden) return;
+    if (e.target.closest && (e.target.closest('input') || e.target.closest('#q-paste-zone'))) return;
+    const snap = QH.snapshotPaste(e);
+    e.preventDefault();
+    const imgs = await QH.imagesFromSnap(snap);
+    if (imgs.length) usePhotoBlob(imgs[0]); else failMsg(snap, QH.urlCandidates(snap).length > 0);
+  });
+
+  // ---------- Pattern geometry (in the quilt's own unit) ----------
+  // Paths are flat arrays [x0, y0, x1, y1, ...]; closed paths carry .closed = true.
+  function clipSeg(x0, y0, x1, y1, W, H) {
+    let t0 = 0, t1 = 1;
+    const dx = x1 - x0, dy = y1 - y0;
+    const p = [-dx, dx, -dy, dy], q = [x0, W - x0, y0, H - y0];
+    for (let i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return null; continue; }
+      const t = q[i] / p[i];
+      if (p[i] < 0) { if (t > t1) return null; if (t > t0) t0 = t; } else { if (t < t0) return null; if (t < t1) t1 = t; }
+    }
+    return [t0, t1];
+  }
+  function clipPolyline(pts, W, H, out) {
+    let cur = null;
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const x0 = pts[i], y0 = pts[i + 1], x1 = pts[i + 2], y1 = pts[i + 3];
+      const r = clipSeg(x0, y0, x1, y1, W, H);
+      if (!r) { if (cur) { out.push(cur); cur = null; } continue; }
+      const [t0, t1] = r;
+      if (!cur || t0 > 0) { if (cur) out.push(cur); cur = [x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0]; }
+      cur.push(x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1);
+      if (t1 < 1) { out.push(cur); cur = null; }
+    }
+    if (cur && cur.length >= 4) out.push(cur);
+  }
+  // Parallel lines (optionally wavy) at angle deg, spaced s, one passing through the centre.
+  function family(W, H, s, deg, wave) {
+    const a = deg * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2 + s;
+    const out = [], K = Math.ceil(R / s);
+    const amp = s * 0.28, lam = s * 2.6, step = wave ? lam / 16 : 2 * R;
+    for (let k = -K; k <= K; k++) {
+      const pts = [];
+      for (let u = -R; u <= R + 1e-9; u += step) {
+        const t = k * s + (wave ? amp * Math.sin(2 * Math.PI * u / lam) : 0);
+        pts.push(cx + dx * u + nx * t, cy + dy * u + ny * t);
+      }
+      clipPolyline(pts, W, H, out);
+    }
+    return out;
+  }
+  function echo(W, H, s) {
+    const out = [];
+    for (let d = s; 2 * d < Math.min(W, H) - 1e-9; d += s) {
+      const p = [d, d, W - d, d, W - d, H - d, d, H - d];
+      p.closed = true;
+      out.push(p);
+    }
+    return out;
+  }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  // Meander: a random tree of cells, traced around as one closed loop, then smoothed.
+  function meander(W, H, s, seed) {
+    let C = 2 * s, note = '';
+    if ((W / C) * (H / C) > 25000) { C = Math.sqrt(W * H / 25000); note = 'Slingan är förenklad för att avståndet är litet jämfört med täcket.'; }
+    const nx = Math.max(1, Math.round(W / C)), ny = Math.max(1, Math.round(H / C));
+    const cw = W / nx, ch = H / ny, N = nx * ny, R = rng(seed);
+    const right = new Uint8Array(N), down = new Uint8Array(N), seen = new Uint8Array(N);
+    const active = [Math.floor(R() * N)];
+    seen[active[0]] = 1;
+    while (active.length) {
+      const ai = R() < 0.6 ? active.length - 1 : Math.floor(R() * active.length);
+      const c = active[ai], i = c % nx, j = (c - i) / nx, opts = [];
+      if (i > 0 && !seen[c - 1]) opts.push(c - 1);
+      if (i < nx - 1 && !seen[c + 1]) opts.push(c + 1);
+      if (j > 0 && !seen[c - nx]) opts.push(c - nx);
+      if (j < ny - 1 && !seen[c + nx]) opts.push(c + nx);
+      if (!opts.length) { active.splice(ai, 1); continue; }
+      const n = opts[Math.floor(R() * opts.length)];
+      if (n === c + 1) right[c] = 1; else if (n === c - 1) right[n] = 1; else if (n === c + nx) down[c] = 1; else down[n] = 1;
+      seen[n] = 1; active.push(n);
+    }
+    const SW = 2 * nx, nb1 = new Int32Array(4 * N).fill(-1), nb2 = new Int32Array(4 * N).fill(-1);
+    const id = (x, y) => y * SW + x;
+    const link = (a, b) => { if (nb1[a] < 0) nb1[a] = b; else nb2[a] = b; if (nb1[b] < 0) nb1[b] = a; else nb2[b] = a; };
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const c = j * nx + i, x = 2 * i, y = 2 * j;
+        if (!(j > 0 && down[c - nx])) link(id(x, y), id(x + 1, y));
+        if (i < nx - 1 && right[c]) { link(id(x + 1, y), id(x + 2, y)); link(id(x + 1, y + 1), id(x + 2, y + 1)); } else link(id(x + 1, y), id(x + 1, y + 1));
+        if (j < ny - 1 && down[c]) { link(id(x + 1, y + 1), id(x + 1, y + 2)); link(id(x, y + 1), id(x, y + 2)); } else link(id(x + 1, y + 1), id(x, y + 1));
+        if (!(i > 0 && right[c - 1])) link(id(x, y + 1), id(x, y));
+      }
+    }
+    const hx = cw / 2, hy = ch / 2, jit = 0.18;
+    let pts = [];
+    let cur = 0, prev = -1, guard = 0;
+    do {
+      const sx = cur % SW, sy = (cur - sx) / SW;
+      pts.push((sx + 0.5 + (R() - 0.5) * 2 * jit) * hx, (sy + 0.5 + (R() - 0.5) * 2 * jit) * hy);
+      const nxt = nb1[cur] !== prev ? nb1[cur] : nb2[cur];
+      prev = cur; cur = nxt;
+    } while (cur !== 0 && cur >= 0 && ++guard < 4 * N + 4);
+    const iters = pts.length > 60000 ? 2 : 3;
+    for (let it = 0; it < iters; it++) {
+      const n = pts.length / 2, q = new Array(pts.length * 2);
+      for (let k = 0; k < n; k++) {
+        const ax = pts[2 * k], ay = pts[2 * k + 1], bx = pts[(2 * k + 2) % pts.length], by = pts[(2 * k + 3) % pts.length];
+        q[4 * k] = 0.75 * ax + 0.25 * bx; q[4 * k + 1] = 0.75 * ay + 0.25 * by;
+        q[4 * k + 2] = 0.25 * ax + 0.75 * bx; q[4 * k + 3] = 0.25 * ay + 0.75 * by;
+      }
+      pts = q;
+    }
+    pts.closed = true;
+    return { paths: [pts], note };
+  }
+
+  let cache = { key: '', paths: [], note: '' };
+  function geometry(W, H, s) {
+    const key = [st.pattern, W, H, s, st.angle, st.seed].join('|');
+    if (cache.key === key) return cache;
+    let paths = [], note = '';
+    const a = st.angle;
+    switch (st.pattern) {
+      case 'vertical': case 'horizontal': case 'diagonal': paths = family(W, H, s, a, false); break;
+      case 'grid': case 'crosshatch': paths = family(W, H, s, a, false).concat(family(W, H, s, a + 90, false)); break;
+      case 'waves': paths = family(W, H, s, a, true); break;
+      case 'echo': paths = echo(W, H, s); break;
+      default: ({ paths, note } = meander(W, H, s, st.seed));
+    }
+    cache = { key, paths, note };
+    return cache;
+  }
+  const pathLen = (p) => {
+    let L = 0;
+    for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
+    if (p.closed && p.length >= 4) L += Math.hypot(p[0] - p[p.length - 2], p[1] - p[p.length - 1]);
+    return L;
+  };
+
+  // ---------- Drawing ----------
+  const cv = $('q-canvas'), cx = cv.getContext('2d');
+  function draw() {
+    const W = num(st.w), H = num(st.l), s = num(st.spacing), bat = num(st.batting);
+    const res = $('q-result');
+    if (!(W > 0 && H > 0 && s > 0)) {
+      cv.width = cv.height = 0;
+      res.innerHTML = '<p class="error">Fyll i täckets bredd och längd och ett avstånd större än 0.</p>';
+      return;
+    }
+    if (Math.max(W, H) / s > 1500) {
+      res.innerHTML = '<p class="error">Avståndet är för litet jämfört med täcket för att kunna ritas.</p>';
+      return;
+    }
+    const M = 1400, k = M / Math.max(W, H);
+    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+    if (rectified) cx.drawImage(rectified, 0, 0, cv.width, cv.height);
+    else { cx.fillStyle = '#e8dfd1'; cx.fillRect(0, 0, cv.width, cv.height); }
+
+    const g = geometry(W, H, s);
+    const inch = st.unit === 'in' ? 1 : 2.54;
+    // Canvas pixels per screen pixel, so the thread stays visible when the image is shown smaller.
+    const shown = cv.parentElement.clientWidth - 16;
+    const ds = shown > 0 ? Math.max(1, cv.width / shown) : 1;
+    const lw = Math.max(1.6 * ds, Math.min(4 * ds, 0.035 * inch * k));
+    const stitch = 0.1 * inch * k;
+    cx.lineJoin = 'round'; cx.lineCap = 'round';
+    const trace = () => {
+      cx.beginPath();
+      g.paths.forEach((p) => {
+        cx.moveTo(p[0], p[1]);
+        for (let i = 2; i < p.length; i += 2) cx.lineTo(p[i], p[i + 1]);
+        if (p.closed) cx.closePath();
+      });
+    };
+    cx.save();
+    cx.scale(k, k);
+    trace();
+    cx.restore();
+    cx.setLineDash([]);
+    cx.lineWidth = lw + 1.2 * ds; cx.strokeStyle = 'rgba(0,0,0,.3)';
+    cx.save(); cx.translate(0.5 * ds, 0.7 * ds); cx.stroke(); cx.restore();
+    cx.lineWidth = lw; cx.strokeStyle = st.color;
+    if (stitch >= 5 * ds) cx.setLineDash([stitch * 0.8, stitch * 0.2]);
+    cx.stroke();
+    cx.setLineDash([]);
+
+    const total = g.paths.reduce((a, p) => a + pathLen(p), 0);
+    const m = total * (st.unit === 'in' ? 0.0254 : 0.01);
+    const thread = m * 1.15;
+    const u = st.unit === 'in' ? '″' : ' cm';
+    let warn = '';
+    if (bat > 0) {
+      warn = s > bat
+        ? `<div class="verdict bad"><p class="big" style="font-size:1.2rem">För glest för vadden</p><p>Avståndet mellan sömmarna (${fmt(s, 2)}${u}) är större än vaddens största avstånd (${fmt(bat, 2)}${u}). Minska avståndet eller välj ett tätare mönster.</p></div>`
+        : `<div class="verdict ok"><p class="big" style="font-size:1.2rem">Vadden klarar avståndet</p><p>${fmt(s, 2)}${u} mellan sömmarna, vaddens gräns är ${fmt(bat, 2)}${u}.</p></div>`;
+    }
+    res.innerHTML = `<div class="stats">
+        <div class="stat"><b>${fmt(m, 1)} m</b><span>sömlängd totalt (${fmt(m / 0.9144, 1)} yd)</span></div>
+        <div class="stat"><b>${fmt(thread, 0)} m</b><span>övertråd, och lika mycket undertråd (sömlängden + 15 %)</span></div>
+      </div>${warn}${g.note ? `<p class="muted" style="font-size:.85rem">${g.note}</p>` : ''}`;
+  }
+
+  // ---------- Thread colours ----------
+  function renderColors() {
+    const sw = (hex, name) => `<button type="button" class="tswatch" data-c="${hex}" aria-pressed="${st.color.toLowerCase() === hex.toLowerCase()}" title="${name}" aria-label="${name}" style="background:${hex}"></button>`;
+    let html = '';
+    if (suggested.length) html += '<span class="q-group">Från täcket</span>' + suggested.map((h) => sw(h, 'Färg från täcket ' + h)).join('');
+    html += '<span class="q-group">Vanliga trådfärger</span>' + FIXED.map(([h, n]) => sw(h, n)).join('');
+    html += `<label class="tcustom">Egen färg <input type="color" id="q-color-custom" value="${st.color}"></label>`;
+    $('q-colors').innerHTML = html;
+  }
+  $('q-colors').addEventListener('click', (e) => {
+    const b = e.target.closest('.tswatch');
+    if (!b) return;
+    st.color = b.dataset.c;
+    renderColors(); draw(); save();
+  });
+  $('q-colors').addEventListener('input', (e) => {
+    if (e.target.id !== 'q-color-custom') return;
+    st.color = e.target.value;
+    document.querySelectorAll('#q-colors .tswatch').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    draw(); save();
+  });
+
+  // ---------- Controls ----------
+  function syncControls() {
+    $('q-w').value = st.w; $('q-l').value = st.l; $('q-spacing').value = st.spacing; $('q-batting').value = st.batting;
+    $(`munit-${st.unit}`).checked = true;
+    document.querySelectorAll('.unit[data-g="m"]').forEach((el) => { el.textContent = st.unit; });
+    $('q-pattern').value = st.pattern;
+    $('q-angle').value = st.angle;
+    $('q-angle-val').textContent = st.angle + '°';
+    $('q-angle-field').hidden = !(st.pattern in ANGLES);
+    $('q-seed-field').hidden = st.pattern !== 'meander';
+  }
+  [['q-w', 'w'], ['q-l', 'l'], ['q-spacing', 'spacing'], ['q-batting', 'batting']].forEach(([id, k]) => {
+    $(id).addEventListener('input', () => {
+      st[k] = $(id).value;
+      if (k === 'w' || k === 'l') rectify(); else draw();
+      save();
+    });
+  });
+  document.querySelectorAll('input[name="munit"]').forEach((r) => r.addEventListener('change', () => {
+    const to = document.querySelector('input[name="munit"]:checked').value;
+    if (to === st.unit) return;
+    const f = to === 'cm' ? 2.54 : 1 / 2.54;
+    ['w', 'l', 'spacing', 'batting'].forEach((k) => {
+      const v = num(st[k]);
+      if (!isNaN(v)) st[k] = String(Math.round(v * f * 100) / 100);
+    });
+    st.unit = to;
+    syncControls(); draw(); save();
+  }));
+  $('q-pattern').addEventListener('change', () => {
+    st.pattern = $('q-pattern').value;
+    if (st.pattern in ANGLES) st.angle = ANGLES[st.pattern];
+    syncControls(); draw(); save();
+  });
+  $('q-angle').addEventListener('input', () => {
+    st.angle = +$('q-angle').value;
+    $('q-angle-val').textContent = st.angle + '°';
+    draw(); save();
+  });
+  // Line thickness depends on how large the preview is shown, so redraw when that changes.
+  window.addEventListener('hashchange', () => { if (!$('view-quilt').hidden) { drawEditor(); draw(); } });
+  let rsz = null;
+  window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { if (!$('view-quilt').hidden) { drawEditor(); draw(); } }, 200); });
+  $('q-seed').addEventListener('click', () => { st.seed = (st.seed % 100000) + 1; draw(); save(); });
+  $('q-download').addEventListener('click', () => {
+    if (!cv.width) return;
+    cv.toBlob((b) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'quiltmonster.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  });
+
+  (async function init() {
+    try {
+      const saved = await dbGet();
+      if (saved && typeof saved === 'object') st = Object.assign(st, saved);
+    } catch (e) { /* start fresh */ }
+    syncControls();
+    renderColors();
+    if (st.photo) {
+      try { await setPhoto(st.photo, st.corners); } catch (e) { st.photo = null; }
+    }
+    draw();
   })();
 })();
 </script>
