@@ -411,7 +411,8 @@
           <option value="diagonal">Diagonala linjer</option>
           <option value="grid">Rutnät</option>
           <option value="crosshatch">Diagonalt rutnät (crosshatch)</option>
-          <option value="waves">Vågor</option>
+          <option value="waves">Vågor, vågrätt</option>
+          <option value="waves-v">Vågor, lodrätt</option>
           <option value="echo">Konturquiltning (echo)</option>
           <option value="meander">Fri meander (stippling)</option>
         </select>
@@ -1467,7 +1468,7 @@
   const $ = (id) => document.getElementById(id);
   const QH = window.QH;
   const FIXED = [['#1f1f1f', 'Svart'], ['#ffffff', 'Vit'], ['#c9c9c9', 'Ljusgrå'], ['#f3ead2', 'Ljust creme']];
-  const ANGLES = { vertical: 90, horizontal: 0, diagonal: 45, grid: 0, crosshatch: 45, waves: 0 };
+  const ANGLES = { vertical: 90, horizontal: 0, diagonal: 45, grid: 0, crosshatch: 45, waves: 0, 'waves-v': 90 };
   const DEF_CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]];
   let st = { unit: 'in', w: '60', l: '80', spacing: '2', batting: '8', pattern: 'meander', angle: 0, color: '#f3ead2', seed: 1, photo: null, corners: null };
   let photo = null, photoPx = null, rectified = null, suggested = [];
@@ -1886,7 +1887,7 @@
     switch (st.pattern) {
       case 'vertical': case 'horizontal': case 'diagonal': paths = family(W, H, s, a, false); break;
       case 'grid': case 'crosshatch': paths = family(W, H, s, a, false).concat(family(W, H, s, a + 90, false)); break;
-      case 'waves': paths = family(W, H, s, a, true); break;
+      case 'waves': case 'waves-v': paths = family(W, H, s, a, true); break;
       case 'echo': paths = echo(W, H, s); break;
       default: ({ paths, note } = meander(W, H, s, st.seed));
     }
