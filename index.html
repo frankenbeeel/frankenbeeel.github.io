@@ -1956,8 +1956,8 @@
     trace();
     cx.restore();
     cx.setLineDash([]);
-    cx.lineWidth = lw + 1.2 * ds; cx.strokeStyle = 'rgba(0,0,0,.3)';
-    cx.save(); cx.translate(0.5 * ds, 0.7 * ds); cx.stroke(); cx.restore();
+    cx.lineWidth = lw + 0.8 * ds; cx.strokeStyle = 'rgba(0,0,0,.14)';
+    cx.save(); cx.translate(0.3 * ds, 0.5 * ds); cx.stroke(); cx.restore();
     cx.lineWidth = lw; cx.strokeStyle = st.color;
     if (stitch >= 5 * ds) cx.setLineDash([stitch * 0.8, stitch * 0.2]);
     cx.stroke();
