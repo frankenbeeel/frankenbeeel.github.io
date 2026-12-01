@@ -425,17 +425,19 @@
         <label for="q-angle">Vinkel <span class="hint" id="q-angle-val">0°</span></label>
         <input type="range" id="q-angle" min="0" max="175" step="5" value="0">
       </div>
-      <div class="field q-wave" hidden>
-        <label for="q-wave-h">Vågens höjd <span class="hint">(från dal till topp)</span></label>
-        <span class="box"><input id="q-wave-h" type="number" inputmode="decimal" min="0" step="any" value="1"><span class="unit" data-g="m">in</span></span>
-      </div>
-      <div class="field q-wave" hidden>
-        <label for="q-wave-l">Vågens längd <span class="hint">(från topp till topp)</span></label>
-        <span class="box"><input id="q-wave-l" type="number" inputmode="decimal" min="0.1" step="any" value="5"><span class="unit" data-g="m">in</span></span>
-      </div>
       <div class="field" id="q-seed-field" hidden>
         <span class="label-like">Slingan</span>
         <button type="button" class="btn small ghost" id="q-seed">Slumpa en ny slinga</button>
+      </div>
+    </div>
+    <div class="grid q-wave" id="q-wave-row" style="margin-top:14px" hidden>
+      <div class="field">
+        <label for="q-wave-h">Vågens höjd <span class="hint">(från dal till topp)</span></label>
+        <span class="box"><input id="q-wave-h" type="number" inputmode="decimal" min="0" step="any" value="1"><span class="unit" data-g="m">in</span></span>
+      </div>
+      <div class="field">
+        <label for="q-wave-l">Vågens längd <span class="hint">(från topp till topp)</span></label>
+        <span class="box"><input id="q-wave-l" type="number" inputmode="decimal" min="0.1" step="any" value="5"><span class="unit" data-g="m">in</span></span>
       </div>
     </div>
 
