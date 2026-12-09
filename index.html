@@ -272,7 +272,7 @@
       <li>Kantbandets längd = lapptäckets omkrets (2 × bredd + 2 × längd) + extra längd.</li>
       <li>Remsorna klipps tvärs över tyget i vald remsbredd och skarvas ihop med diagonala sömmar. Varje diagonal skarv äter upp ungefär en remsbredd plus ½″ för sömsmån, alltså 3″ per skarv med 2,5″ remsor. Det räknas med.</li>
       <li>Föreslagen mängd att köpa är avrundad uppåt till närmaste ⅛ yard (4,5″).</li>
-      <li>För din egen tygbit testas båda riktningarna (remsor längs bredden eller längden) och den som ger mest kantband används.</li>
+      <li>Remsorna klipps alltid över tygets bredd (från stadkant till stadkant), även för din egen tygbit. Ange därför tygbitens bredd som måttet mellan stadkanterna.</li>
       <li>Räkningen gäller rakt klippta remsor, inte snedremsor.</li>
       <li>Färdig bredd för dubbelvikt kantband ≈ (remsbredd − ¼″) ÷ 6. Remsan viks på mitten och lindas runt kanten, så den täcker framsidan, kanten och baksidan. ¼″ räknas bort för vikningen och vaddens tjocklek. Med tjock vadd blir kantbandet lite smalare.</li>
       <li>Modellen i avsnitt 4 är ungefärlig. Den antar att kantbandet börjar mitt på nederkanten med halva extralängden som svans i varje ände. Var skarvarna hamnar beror på var du börjar sy.</li>
@@ -740,17 +740,12 @@
       modelEl.innerHTML = `<div class="models">${fullCard}${rest}</div>${legend}`;
     };
 
-    // Two ways to cut: strips along the width (each hx long, stacked along the length)
-    // or along the length (each hy long, side by side across the width). Use the one giving most binding.
-    // Sizes are always shown as width × length, the order they were entered.
+    // Strips are always cut across the width (selvage to selvage), each hx long,
+    // stacked down the length. Sizes are shown as width × length, the order they were entered.
     const dims = (w, h) => `${inch(w)} × ${inch(h)} (${cmTxt(w)} × ${cmTxt(h)})`;
-    const optA = { k: Math.floor(hy / sw + 1e-9), len: hx, vertical: false, dir: 'längs bredden (' + both(hx) + ' långa)',
+    const best = { k: Math.floor(hy / sw + 1e-9), len: hx, vertical: false, dir: 'över bredden (' + both(hx) + ' långa)',
       used: (n) => [hx, n * sw], need: (n) => ({ size: [hx, n * sw], more: n * sw - hy, word: 'längre' }) };
-    const optB = { k: Math.floor(hx / sw + 1e-9), len: hy, vertical: true, dir: 'längs längden (' + both(hy) + ' långa)',
-      used: (n) => [n * sw, hy], need: (n) => ({ size: [n * sw, hy], more: n * sw - hx, word: 'bredare' }) };
-    [optA, optB].forEach((o) => { o.total = lengthFromStrips(o.k, o.len, loss); });
-    const best = optA.total >= optB.total ? optA : optB;
-    const other = best === optA ? optB : optA;
+    best.total = lengthFromStrips(best.k, best.len, loss);
 
     const enough = best.total >= total;
     const diff = best.total - total;
@@ -758,7 +753,12 @@
 
     if (best.k === 0) {
       html = `<div class="verdict bad"><p class="big">Räcker inte</p>
-        <p>Tygbiten är smalare än remsbredden (${inch(sw)}), så det går inte att klippa några remsor.</p></div>`;
+        <p>Tygbiten är kortare än remsbredden (${inch(sw)}), så det går inte att klippa några remsor.</p></div>`;
+    } else if (hx <= loss) {
+      html = `<div class="verdict bad"><p class="big">Räcker inte</p>
+        <p>Tygbiten är för smal. Remsorna blir bara ${both(hx)} långa, och varje diagonal skarv äter upp ${inch(loss)}, så det går inte att skarva ihop dem till ett kantband.</p></div>`;
+      have.innerHTML = html;
+      return;
     } else if (enough) {
       const kUsed = stripsNeeded(total, best.len, loss);
       const [uw, ul] = best.used(kUsed);
@@ -777,11 +777,6 @@
       html = `<div class="verdict bad"><p class="big">Nej, det räcker inte</p>
         <p>Du kan få fram <b>${len(best.total)}</b> kantband men behöver <b>${len(total)}</b>. Det fattas <b>${len(short)}</b>.</p>
         ${extraTip}`;
-    }
-    if (best.k > 0 && other.k > 0 && Math.abs(hx - hy) > 1e-9) {
-      const ok = other.total >= total;
-      const kOther = ok ? stripsNeeded(total, other.len, loss) : other.k;
-      html += `<p class="muted" style="font-size:.9rem">Klipper du i stället remsorna ${other.dir} får du fram ${len(other.total)}. Det ${ok ? `räcker också (${kOther} remsor)` : 'räcker inte'}.</p>`;
     }
     if (best.k > 0) html += '</div>';
 
