@@ -546,16 +546,19 @@
     return Math.ceil((total - loss) / (len - loss) - 1e-9);
   }
 
-  function diagram(pieceW, pieceH, stripW, k) {
-    // Strips run horizontally across the width; k strips stacked along height.
+  function diagram(pieceW, pieceH, stripW, k, vertical) {
+    // Strips run horizontally across the width, stacked along the height,
+    // or (vertical) run along the height, side by side across the width.
     const maxW = 600, maxH = 300;
     const scale = Math.min(maxW / pieceW, maxH / pieceH);
-    const w = pieceW * scale, h = pieceH * scale;
+    const w = pieceW * scale, h = pieceH * scale, sws = stripW * scale;
     let rects = '';
-    const shown = Math.min(k, Math.floor(pieceH / stripW + 1e-9));
+    const shown = Math.min(k, Math.floor((vertical ? pieceW : pieceH) / stripW + 1e-9));
     for (let i = 0; i < shown; i++) {
-      const y = i * stripW * scale;
-      rects += `<rect x="0" y="${y}" width="${w}" height="${stripW * scale}" fill="var(${i % 2 ? '--strip-b' : '--strip-a'})"/>`;
+      const fill = `var(${i % 2 ? '--strip-b' : '--strip-a'})`;
+      rects += vertical
+        ? `<rect x="${i * sws}" y="0" width="${sws}" height="${h}" fill="${fill}"/>`
+        : `<rect x="0" y="${i * sws}" width="${w}" height="${sws}" fill="${fill}"/>`;
     }
     return `<svg viewBox="-1 -1 ${w + 2} ${h + 2}" role="img" aria-label="Skiss över hur remsorna klipps ur tyget">
       <rect x="0" y="0" width="${w}" height="${h}" fill="var(--waste)"/>
@@ -737,17 +740,17 @@
       modelEl.innerHTML = `<div class="models">${fullCard}${rest}</div>${legend}`;
     };
 
-    // Option A: strips along hx (length hx), count floor(hy/sw)
-    const kA = Math.floor(hy / sw + 1e-9);
-    const lenA = lengthFromStrips(kA, hx, loss);
-    // Option B: strips along hy
-    const kB = Math.floor(hx / sw + 1e-9);
-    const lenB = lengthFromStrips(kB, hy, loss);
-
-    const useA = lenA >= lenB;
-    const best = useA
-      ? { k: kA, len: hx, total: lenA, pieceW: hx, pieceH: hy, dir: 'längs bredden (' + both(hx) + ' långa)' }
-      : { k: kB, len: hy, total: lenB, pieceW: hy, pieceH: hx, dir: 'längs längden (' + both(hy) + ' långa)' };
+    // Two ways to cut: strips along the width (each hx long, stacked along the length)
+    // or along the length (each hy long, side by side across the width). Use the one giving most binding.
+    // Sizes are always shown as width × length, the order they were entered.
+    const dims = (w, h) => `${inch(w)} × ${inch(h)} (${cmTxt(w)} × ${cmTxt(h)})`;
+    const optA = { k: Math.floor(hy / sw + 1e-9), len: hx, vertical: false, dir: 'längs bredden (' + both(hx) + ' långa)',
+      used: (n) => [hx, n * sw], need: (n) => ({ size: [hx, n * sw], more: n * sw - hy, word: 'längre' }) };
+    const optB = { k: Math.floor(hx / sw + 1e-9), len: hy, vertical: true, dir: 'längs längden (' + both(hy) + ' långa)',
+      used: (n) => [n * sw, hy], need: (n) => ({ size: [n * sw, hy], more: n * sw - hx, word: 'bredare' }) };
+    [optA, optB].forEach((o) => { o.total = lengthFromStrips(o.k, o.len, loss); });
+    const best = optA.total >= optB.total ? optA : optB;
+    const other = best === optA ? optB : optA;
 
     const enough = best.total >= total;
     const diff = best.total - total;
@@ -758,29 +761,36 @@
         <p>Tygbiten är smalare än remsbredden (${inch(sw)}), så det går inte att klippa några remsor.</p></div>`;
     } else if (enough) {
       const kUsed = stripsNeeded(total, best.len, loss);
+      const [uw, ul] = best.used(kUsed);
       html = `<div class="verdict ok"><p class="big">Ja, det räcker!</p>
         <p>Du kan få fram <b>${len(best.total)}</b> kantband och behöver <b>${len(total)}</b>. Det blir <b>${len(diff)}</b> över.</p>
-        <p>Klipp <b>${kUsed} remsor</b> ${best.dir}. Du använder ${inch(best.pieceW)} × ${inch(kUsed * sw)} (${cmTxt(best.pieceW)} × ${cmTxt(kUsed * sw)}) av tyget.</p></div>`;
+        <p>Klipp <b>${kUsed} remsor</b> ${best.dir}. Du använder ${dims(uw, ul)} av tyget (bredd × längd).</p>`;
     } else {
       const short = -diff;
-      // How much longer would the piece need to be, keeping the same strip direction?
+      // How much bigger would the piece need to be, keeping the same strip direction?
       const kNeed = stripsNeeded(total, best.len, loss);
       let extraTip = '';
       if (isFinite(kNeed)) {
-        const needSide = kNeed * sw;
-        extraTip = `<p>Med remsor ${best.dir} skulle tygbiten behöva vara <b>${inch(best.pieceW)} × ${inch(needSide)}</b> (${cmTxt(best.pieceW)} × ${cmTxt(needSide)}, ${kNeed} remsor), alltså ${both(needSide - best.pieceH)} till.</p>`;
+        const n = best.need(kNeed);
+        extraTip = `<p>Med remsor ${best.dir} skulle tygbiten behöva vara <b>${dims(n.size[0], n.size[1])}</b> (bredd × längd, ${kNeed} remsor), alltså ${both(n.more)} ${n.word}.</p>`;
       }
       html = `<div class="verdict bad"><p class="big">Nej, det räcker inte</p>
         <p>Du kan få fram <b>${len(best.total)}</b> kantband men behöver <b>${len(total)}</b>. Det fattas <b>${len(short)}</b>.</p>
-        ${extraTip}</div>`;
+        ${extraTip}`;
     }
+    if (best.k > 0 && other.k > 0 && Math.abs(hx - hy) > 1e-9) {
+      const ok = other.total >= total;
+      const kOther = ok ? stripsNeeded(total, other.len, loss) : other.k;
+      html += `<p class="muted" style="font-size:.9rem">Klipper du i stället remsorna ${other.dir} får du fram ${len(other.total)}. Det ${ok ? `räcker också (${kOther} remsor)` : 'räcker inte'}.</p>`;
+    }
+    if (best.k > 0) html += '</div>';
 
     if (best.k > 0) {
       const kShow = enough ? stripsNeeded(total, best.len, loss) : best.k;
       showRest(best, kShow);
       html += `<figure class="diagram" style="margin:14px 0 0">
-        ${diagram(best.pieceW, best.pieceH, sw, kShow)}
-        <figcaption>Skiss av din tygbit: ${kShow} remsor ${best.dir}. Grått = tyg som blir över.</figcaption>
+        ${diagram(hx, hy, sw, kShow, best.vertical)}
+        <figcaption>Skiss av din tygbit, bredd ${both(hx)} åt sidan och längd ${both(hy)} nedåt: ${kShow} remsor ${best.dir}. Grått = tyg som blir över.</figcaption>
       </figure>`;
     }
 
